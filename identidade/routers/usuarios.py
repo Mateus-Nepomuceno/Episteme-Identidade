@@ -90,7 +90,14 @@ def create_usuario(
     )
 
     session.add(db_usuario)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(
+            status_code=HTTPStatus.CONFLICT,
+            detail='Matrícula, email ou CPF já cadastrado',
+        )
     session.refresh(db_usuario)
 
     return db_usuario
