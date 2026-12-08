@@ -1,4 +1,5 @@
 import re
+from typing import Literal
 from uuid import UUID
 
 from pydantic import (
@@ -86,6 +87,16 @@ class UsuarioCreate(UsuarioSchema):
     senha: str = Field(min_length=SENHA_MINIMA)
     matricula: str | None = Field(default=None, min_length=1)
 
+    @field_validator('matricula', mode='before')
+    @classmethod
+    def normalizar_matricula(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        if isinstance(valor, str):
+            limpo = valor.strip()
+            return limpo or None
+        return valor
+
 
 class UsuarioPublic(BaseModel):
     id: UUID
@@ -93,6 +104,8 @@ class UsuarioPublic(BaseModel):
     email: EmailStr
     e_admin: bool
     tem_foto: bool = False
+    matricula: str | None = None
+    model_config = ConfigDict(from_attributes=True)
 
 
 class Token(BaseModel):
@@ -109,3 +122,21 @@ class UsuarioInterno(BaseModel):
 
 class MatriculaInterna(BaseModel):
     matricula: str = Field(min_length=1)
+
+
+class UsuarioInternoProvisionar(BaseModel):
+    perfil: Literal['aluno', 'professor']
+    usuario_id: UUID | None = None
+    nome: str | None = None
+    email: str | None = None
+    matricula: str | None = None
+
+    @field_validator('matricula', 'nome', 'email', mode='before')
+    @classmethod
+    def normalizar_strings_opcionais(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        if isinstance(valor, str):
+            limpo = valor.strip()
+            return limpo or None
+        return valor
